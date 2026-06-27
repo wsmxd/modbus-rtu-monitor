@@ -15,6 +15,11 @@ public partial class MainWindow : Window
     private readonly ReportPage _reportPage;
     private readonly SettingsPage _settingsPage;
 
+    private readonly DeviceManagerViewModel _deviceViewModel;
+    private readonly AlarmManagerViewModel _alarmViewModel;
+    private readonly DataQueryViewModel _dataViewModel;
+    private readonly ReportViewModel _reportViewModel;
+
     public MainWindow(MainViewModel viewModel,
         DeviceManagerViewModel deviceViewModel,
         AlarmManagerViewModel alarmViewModel,
@@ -24,6 +29,11 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = viewModel;
+
+        _deviceViewModel = deviceViewModel;
+        _alarmViewModel = alarmViewModel;
+        _dataViewModel = dataViewModel;
+        _reportViewModel = reportViewModel;
 
         _dashboardPage = new DashboardPage { DataContext = viewModel };
         _devicePage = new DeviceManagerPage { DataContext = deviceViewModel };
@@ -54,7 +64,7 @@ public partial class MainWindow : Window
         };
     }
 
-    private void NavButton_Click(object sender, RoutedEventArgs e)
+    private async void NavButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is RadioButton button)
         {
@@ -70,10 +80,12 @@ public partial class MainWindow : Window
                 case "DeviceNav":
                     PageTitle.Text = "设备管理";
                     ContentFrame.Content = _devicePage;
+                    await _deviceViewModel.LoadDevicesCommand.ExecuteAsync(null);
                     break;
                 case "AlarmNav":
                     PageTitle.Text = "报警管理";
                     ContentFrame.Content = _alarmPage;
+                    await _alarmViewModel.LoadAlarmsCommand.ExecuteAsync(null);
                     break;
                 case "DataNav":
                     PageTitle.Text = "数据查询";
