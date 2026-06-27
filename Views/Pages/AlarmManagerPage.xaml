@@ -49,60 +49,68 @@
         </Border>
 
         <!-- 报警列表 -->
-        <DataGrid Grid.Row="1" ItemsSource="{Binding Alarms}"
-                  SelectedItem="{Binding SelectedAlarm}"
-                  AutoGenerateColumns="False"
-                  IsReadOnly="True"
-                  Background="#313244" Foreground="#CDD6F4"
-                  BorderBrush="#45475A" BorderThickness="1"
-                  RowBackground="#313244" AlternatingRowBackground="#45475A"
-                  GridLinesVisibility="Horizontal"
-                  HorizontalGridLinesBrush="#45475A">
-            <DataGrid.ColumnHeaderStyle>
-                <Style TargetType="DataGridColumnHeader">
-                    <Setter Property="Background" Value="#181825"/>
-                    <Setter Property="Foreground" Value="#CDD6F4"/>
-                    <Setter Property="Padding" Value="12,8"/>
-                    <Setter Property="BorderBrush" Value="#45475A"/>
-                    <Setter Property="BorderThickness" Value="0,0,0,1"/>
-                </Style>
-            </DataGrid.ColumnHeaderStyle>
-            <DataGrid.CellStyle>
-                <Style TargetType="DataGridCell">
-                    <Setter Property="Padding" Value="12,8"/>
-                    <Setter Property="BorderThickness" Value="0"/>
-                    <Setter Property="Foreground" Value="#CDD6F4"/>
-                    <Style.Triggers>
-                        <Trigger Property="IsSelected" Value="True">
-                            <Setter Property="Background" Value="#45475A"/>
-                            <Setter Property="Foreground" Value="#CDD6F4"/>
-                        </Trigger>
-                    </Style.Triggers>
-                </Style>
-            </DataGrid.CellStyle>
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="设备" Binding="{Binding DeviceName}" Width="120"/>
-                <DataGridTextColumn Header="传感器" Binding="{Binding SensorName}" Width="120"/>
-                <DataGridTextColumn Header="报警类型" Binding="{Binding AlarmType, Converter={StaticResource AlarmTypeConverter}}" Width="100"/>
-                <DataGridTextColumn Header="触发值" Binding="{Binding TriggerValue, StringFormat='{}{0:F1}'}" Width="80"/>
-                <DataGridTextColumn Header="阈值" Binding="{Binding ThresholdValue, StringFormat='{}{0:F1}'}" Width="80"/>
-                <DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="60"/>
-                <DataGridTextColumn Header="报警时间" Binding="{Binding AlarmTime, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}" Width="160"/>
-                <DataGridTemplateColumn Header="状态" Width="80">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <Border Background="{Binding IsAcknowledged, Converter={StaticResource AlarmStatusBackgroundConverter}}"
-                                    CornerRadius="4" Padding="6,2" HorizontalAlignment="Center">
-                                <TextBlock Text="{Binding IsAcknowledged, Converter={StaticResource AlarmStatusConverter}}"
-                                           Foreground="White" FontSize="11" HorizontalAlignment="Center"/>
-                            </Border>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTextColumn Header="确认人" Binding="{Binding AcknowledgedBy}" Width="80"/>
-                <DataGridTextColumn Header="确认时间" Binding="{Binding AcknowledgedTime, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}" Width="160"/>
-            </DataGrid.Columns>
-        </DataGrid>
+        <Grid Grid.Row="1">
+            <DataGrid ItemsSource="{Binding Alarms}"
+                      SelectedItem="{Binding SelectedAlarm}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      Background="#313244" Foreground="#CDD6F4"
+                      BorderBrush="#45475A" BorderThickness="1"
+                      RowBackground="#313244" AlternatingRowBackground="#45475A"
+                      GridLinesVisibility="Horizontal"
+                      HorizontalGridLinesBrush="#45475A">
+                <DataGrid.ColumnHeaderStyle>
+                    <Style TargetType="DataGridColumnHeader">
+                        <Setter Property="Background" Value="#181825"/>
+                        <Setter Property="Foreground" Value="#CDD6F4"/>
+                        <Setter Property="Padding" Value="12,8"/>
+                        <Setter Property="BorderBrush" Value="#45475A"/>
+                        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                    </Style>
+                </DataGrid.ColumnHeaderStyle>
+                <DataGrid.CellStyle>
+                    <Style TargetType="DataGridCell">
+                        <Setter Property="Padding" Value="12,8"/>
+                        <Setter Property="BorderThickness" Value="0"/>
+                        <Setter Property="Foreground" Value="#CDD6F4"/>
+                        <Style.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Background" Value="#45475A"/>
+                                <Setter Property="Foreground" Value="#CDD6F4"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </DataGrid.CellStyle>
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="设备" Binding="{Binding DeviceName}" Width="120"/>
+                    <DataGridTextColumn Header="传感器" Binding="{Binding SensorName}" Width="120"/>
+                    <DataGridTextColumn Header="报警类型" Binding="{Binding AlarmType, Converter={StaticResource AlarmTypeConverter}}" Width="100"/>
+                    <DataGridTextColumn Header="触发值" Binding="{Binding TriggerValue, StringFormat='{}{0:F1}'}" Width="80"/>
+                    <DataGridTextColumn Header="阈值" Binding="{Binding ThresholdValue, StringFormat='{}{0:F1}'}" Width="80"/>
+                    <DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="60"/>
+                    <DataGridTextColumn Header="报警时间" Binding="{Binding AlarmTime, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}" Width="160"/>
+                    <DataGridTemplateColumn Header="状态" Width="80">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Border Background="{Binding IsAcknowledged, Converter={StaticResource AlarmStatusBackgroundConverter}}"
+                                        CornerRadius="4" Padding="6,2" HorizontalAlignment="Center">
+                                    <TextBlock Text="{Binding IsAcknowledged, Converter={StaticResource AlarmStatusConverter}}"
+                                               Foreground="White" FontSize="11" HorizontalAlignment="Center"/>
+                                </Border>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="确认人" Binding="{Binding AcknowledgedBy}" Width="80"/>
+                    <DataGridTextColumn Header="确认时间" Binding="{Binding AcknowledgedTime, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}" Width="160"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- 无数据提示 -->
+            <TextBlock Text="暂无报警记录&#x0a;&#x0a;提示：请先在设备管理页面设置报警阈值，当数据超过阈值时将自动产生报警"
+                       Foreground="#6C7086" FontSize="14" TextAlignment="Center"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Visibility="{Binding Alarms.Count, Converter={StaticResource ZeroCountToVisibilityConverter}}"/>
+        </Grid>
 
         <!-- 底部操作栏 -->
         <Border Grid.Row="2" Background="#313244" CornerRadius="12" Padding="16" Margin="0,16,0,0">
