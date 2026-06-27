@@ -31,6 +31,39 @@ public partial class DeviceManagerViewModel : ObservableObject
     [ObservableProperty]
     private bool _editIsEnabled = true;
 
+    [ObservableProperty]
+    private List<Sensor> _sensors = new();
+
+    [ObservableProperty]
+    private Sensor? _selectedSensor;
+
+    [ObservableProperty]
+    private bool _isEditingSensor;
+
+    [ObservableProperty]
+    private string _editSensorName = string.Empty;
+
+    [ObservableProperty]
+    private SensorType _editSensorType = SensorType.Temperature;
+
+    [ObservableProperty]
+    private ushort _editRegisterAddress;
+
+    [ObservableProperty]
+    private double _editScaleFactor = 1.0;
+
+    [ObservableProperty]
+    private double _editOffset;
+
+    [ObservableProperty]
+    private string _editUnit = string.Empty;
+
+    [ObservableProperty]
+    private bool _editSensorIsEnabled = true;
+
+    [ObservableProperty]
+    private List<SensorType> _sensorTypes = Enum.GetValues<SensorType>().ToList();
+
     public DeviceManagerViewModel(IDatabaseService databaseService)
     {
         _databaseService = databaseService;
@@ -122,10 +155,121 @@ public partial class DeviceManagerViewModel : ObservableObject
             await _databaseService.DeleteDeviceAsync(SelectedDevice.Id);
             await LoadDevicesAsync();
             SelectedDevice = null;
+            Sensors = new();
         }
         catch (Exception ex)
         {
             LogHelper.Error("删除设备失败", ex);
+        }
+    }
+
+    [RelayCommand]
+    private async Task DeviceSelectionChangedAsync()
+    {
+        if (SelectedDevice != null)
+        {
+            Sensors = await _databaseService.GetSensorsAsync(SelectedDevice.Id);
+            IsEditingSensor = false;
+            SelectedSensor = null;
+        }
+    }
+
+    [RelayCommand]
+    private async Task AddSensorAsync()
+    {
+        if (SelectedDevice == null) return;
+
+        try
+        {
+            var sensor = new Sensor
+            {
+                DeviceId = SelectedDevice.Id,
+                Name = "新传感器",
+                Type = SensorType.Temperature,
+                RegisterAddress = 0,
+                ScaleFactor = 0.1,
+                Unit = "°C",
+                IsEnabled = true
+            };
+
+            await _databaseService.AddSensorAsync(sensor);
+            Sensors = await _databaseService.GetSensorsAsync(SelectedDevice.Id);
+            SelectedSensor = sensor;
+            StartEditSensor();
+        }
+        catch (Exception ex)
+        {
+            LogHelper.Error("添加传感器失败", ex);
+        }
+    }
+
+    [RelayCommand]
+    private void StartEditSensor()
+    {
+        if (SelectedSensor == null) return;
+
+        EditSensorName = SelectedSensor.Name;
+        EditSensorType = SelectedSensor.Type;
+        EditRegisterAddress = SelectedSensor.RegisterAddress;
+        EditScaleFactor = SelectedSensor.ScaleFactor;
+        EditOffset = SelectedSensor.Offset;
+        EditUnit = SelectedSensor.Unit;
+        EditSensorIsEnabled = SelectedSensor.IsEnabled;
+        IsEditingSensor = true;
+    }
+
+    [RelayCommand]
+    private async Task SaveEditSensorAsync()
+    {
+        if (SelectedSensor == null) return;
+
+        try
+        {
+            SelectedSensor.Name = EditSensorName;
+            SelectedSensor.Type = EditSensorType;
+            SelectedSensor.RegisterAddress = EditRegisterAddress;
+            SelectedSensor.ScaleFactor = EditScaleFactor;
+            SelectedSensor.Offset = EditOffset;
+            SelectedSensor.Unit = EditUnit;
+            SelectedSensor.IsEnabled = EditSensorIsEnabled;
+
+            await _databaseService.UpdateSensorAsync(SelectedSensor);
+            if (SelectedDevice != null)
+            {
+                Sensors = await _databaseService.GetSensorsAsync(SelectedDevice.Id);
+            }
+            IsEditingSensor = false;
+        }
+        catch (Exception ex)
+        {
+            LogHelper.Error("保存传感器失败", ex);
+        }
+    }
+
+    [RelayCommand]
+    private void CancelEditSensor()
+    {
+        IsEditingSensor = false;
+    }
+
+    [RelayCommand]
+    private async Task DeleteSensorAsync()
+    {
+        if (SelectedSensor == null) return;
+
+        try
+        {
+            await _databaseService.DeleteSensorAsync(SelectedSensor.Id);
+            if (SelectedDevice != null)
+            {
+                Sensors = await _databaseService.GetSensorsAsync(SelectedDevice.Id);
+            }
+            SelectedSensor = null;
+            IsEditingSensor = false;
+        }
+        catch (Exception ex)
+        {
+            LogHelper.Error("删除传感器失败", ex);
         }
     }
 }

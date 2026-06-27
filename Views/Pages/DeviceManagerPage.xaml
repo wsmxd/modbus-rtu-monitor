@@ -8,7 +8,7 @@
 
     <Grid Margin="20">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="300"/>
+            <ColumnDefinition Width="280"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
@@ -27,7 +27,7 @@
                 <ListBox Grid.Row="1" ItemsSource="{Binding Devices}"
                          SelectedItem="{Binding SelectedDevice}"
                          Background="Transparent" BorderThickness="0"
-                         SelectionChanged="ListBox_SelectionChanged">
+                         SelectionChanged="DeviceListBox_SelectionChanged">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Border Padding="12,10" Margin="0,2" CornerRadius="6"
@@ -61,41 +61,180 @@
             </Grid>
         </Border>
 
-        <!-- 右侧编辑区域 -->
-        <Border Grid.Column="1" Background="#313244" CornerRadius="12" Padding="20" Margin="16,0,0,0">
-            <StackPanel>
-                <TextBlock Text="设备信息" Foreground="#CDD6F4" FontSize="16"
-                           FontWeight="Bold" Margin="0,0,0,20"/>
+        <!-- 右侧内容区 -->
+        <Grid Grid.Column="1" Margin="16,0,0,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
 
-                <StackPanel Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <TextBlock Text="设备名称" Foreground="#A6ADC8" FontSize="13" Margin="0,0,0,6"/>
-                    <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource InputStyle}" Margin="0,0,0,16"/>
+            <!-- 设备编辑区域 -->
+            <Border Grid.Row="0" Background="#313244" CornerRadius="12" Padding="20" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="设备信息" Foreground="#CDD6F4" FontSize="16"
+                               FontWeight="Bold" Margin="0,0,0,16"/>
 
-                    <TextBlock Text="Modbus地址 (1-247)" Foreground="#A6ADC8" FontSize="13" Margin="0,0,0,6"/>
-                    <TextBox Text="{Binding EditSlaveAddress, UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource InputStyle}" Margin="0,0,0,16"/>
+                    <StackPanel Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
 
-                    <TextBlock Text="描述" Foreground="#A6ADC8" FontSize="13" Margin="0,0,0,6"/>
-                    <TextBox Text="{Binding EditDescription, UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource InputStyle}" Height="80"
-                             TextWrapping="Wrap" AcceptsReturn="True" Margin="0,0,0,16"/>
+                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                <TextBlock Text="设备名称" Foreground="#A6ADC8" FontSize="13" Margin="0,0,0,6"/>
+                                <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource InputStyle}" Margin="0,0,0,12"/>
 
-                    <CheckBox Content="启用设备" IsChecked="{Binding EditIsEnabled}"
-                              Foreground="#CDD6F4" FontSize="13" Margin="0,0,0,20"/>
+                                <TextBlock Text="Modbus地址 (1-247)" Foreground="#A6ADC8" FontSize="13" Margin="0,0,0,6"/>
+                                <TextBox Text="{Binding EditSlaveAddress, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource InputStyle}" Margin="0,0,0,12"/>
+                            </StackPanel>
 
-                    <StackPanel Orientation="Horizontal">
-                        <Button Content="保存" Style="{StaticResource PrimaryButton}"
-                                Command="{Binding SaveEditCommand}" Margin="0,0,12,0"/>
-                        <Button Content="取消" Style="{StaticResource SecondaryButton}"
-                                Command="{Binding CancelEditCommand}"/>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="描述" Foreground="#A6ADC8" FontSize="13" Margin="0,0,0,6"/>
+                                <TextBox Text="{Binding EditDescription, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource InputStyle}" Height="60"
+                                         TextWrapping="Wrap" AcceptsReturn="True" Margin="0,0,0,12"/>
+
+                                <CheckBox Content="启用设备" IsChecked="{Binding EditIsEnabled}"
+                                          Foreground="#CDD6F4" FontSize="13" Margin="0,0,0,12"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="保存" Style="{StaticResource PrimaryButton}"
+                                    Command="{Binding SaveEditCommand}" Margin="0,0,12,0"/>
+                            <Button Content="取消" Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding CancelEditCommand}"/>
+                        </StackPanel>
                     </StackPanel>
-                </StackPanel>
 
-                <TextBlock Text="请选择设备进行编辑" Foreground="#6C7086" FontSize="14"
-                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                           Visibility="{Binding IsEditing, Converter={StaticResource InverseBoolConverter}}"/>
-            </StackPanel>
-        </Border>
+                    <TextBlock Text="请选择设备" Foreground="#6C7086" FontSize="14"
+                               HorizontalAlignment="Center"
+                               Visibility="{Binding IsEditing, Converter={StaticResource InverseBoolConverter}}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 传感器列表 -->
+            <Border Grid.Row="1" Background="#313244" CornerRadius="12" Padding="16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="250"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 传感器列表 -->
+                    <Grid Grid.Column="0" Margin="0,0,16,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Text="传感器列表" Foreground="#CDD6F4" FontSize="14"
+                                   FontWeight="Bold" Margin="0,0,0,12"/>
+
+                        <ListBox Grid.Row="1" ItemsSource="{Binding Sensors}"
+                                 SelectedItem="{Binding SelectedSensor}"
+                                 Background="Transparent" BorderThickness="0"
+                                 SelectionChanged="SensorListBox_SelectionChanged">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="10,8" Margin="0,2" CornerRadius="6"
+                                            Background="#45475A">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{Binding Name}" Foreground="#CDD6F4" FontSize="13"/>
+                                                <TextBlock Foreground="#6C7086" FontSize="11" Margin="0,2,0,0">
+                                                    <Run Text="{Binding Type}"/>
+                                                    <Run Text=" · 地址:"/>
+                                                    <Run Text="{Binding RegisterAddress}"/>
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <Ellipse Grid.Column="1" Width="8" Height="8"
+                                                     Fill="{Binding IsEnabled, Converter={StaticResource BoolToColorConverter}}"
+                                                     VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0">
+                            <Button Content="添加传感器" Style="{StaticResource PrimaryButton}"
+                                    Command="{Binding AddSensorCommand}" Margin="0,0,8,0"/>
+                            <Button Content="删除" Style="{StaticResource DangerButton}"
+                                    Command="{Binding DeleteSensorCommand}"
+                                    IsEnabled="{Binding SelectedSensor, Converter={StaticResource IsNotNullConverter}}"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- 传感器编辑 -->
+                    <Border Grid.Column="1" Background="#45475A" CornerRadius="8" Padding="16">
+                        <StackPanel>
+                            <TextBlock Text="传感器配置" Foreground="#CDD6F4" FontSize="14"
+                                       FontWeight="Bold" Margin="0,0,0,16"/>
+
+                            <StackPanel Visibility="{Binding IsEditingSensor, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                        <TextBlock Text="传感器名称" Foreground="#A6ADC8" FontSize="12" Margin="0,0,0,4"/>
+                                        <TextBox Text="{Binding EditSensorName, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource InputStyle}" Margin="0,0,0,12"/>
+
+                                        <TextBlock Text="传感器类型" Foreground="#A6ADC8" FontSize="12" Margin="0,0,0,4"/>
+                                        <ComboBox ItemsSource="{Binding SensorTypes}"
+                                                  SelectedItem="{Binding EditSensorType}"
+                                                  Style="{StaticResource ComboBoxStyle}" Margin="0,0,0,12"/>
+
+                                        <TextBlock Text="寄存器地址" Foreground="#A6ADC8" FontSize="12" Margin="0,0,0,4"/>
+                                        <TextBox Text="{Binding EditRegisterAddress, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource InputStyle}" Margin="0,0,0,12"/>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="缩放因子" Foreground="#A6ADC8" FontSize="12" Margin="0,0,0,4"/>
+                                        <TextBox Text="{Binding EditScaleFactor, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource InputStyle}" Margin="0,0,0,12"/>
+
+                                        <TextBlock Text="偏移量" Foreground="#A6ADC8" FontSize="12" Margin="0,0,0,4"/>
+                                        <TextBox Text="{Binding EditOffset, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource InputStyle}" Margin="0,0,0,12"/>
+
+                                        <TextBlock Text="单位" Foreground="#A6ADC8" FontSize="12" Margin="0,0,0,4"/>
+                                        <TextBox Text="{Binding EditUnit, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource InputStyle}" Margin="0,0,0,12"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <CheckBox Content="启用传感器" IsChecked="{Binding EditSensorIsEnabled}"
+                                          Foreground="#CDD6F4" FontSize="13" Margin="0,0,0,16"/>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button Content="保存" Style="{StaticResource PrimaryButton}"
+                                            Command="{Binding SaveEditSensorCommand}" Margin="0,0,12,0"/>
+                                    <Button Content="取消" Style="{StaticResource SecondaryButton}"
+                                            Command="{Binding CancelEditSensorCommand}"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <TextBlock Text="请选择或添加传感器" Foreground="#6C7086" FontSize="14"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Visibility="{Binding IsEditingSensor, Converter={StaticResource InverseBoolConverter}}"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
     </Grid>
 </Page>
