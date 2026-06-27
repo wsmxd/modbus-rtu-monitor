@@ -123,8 +123,15 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <TextBlock Grid.Column="0" Text="{Binding StringFormat='共 {0} 条记录，第 {1}/{2} 页', Path=., Converter={StaticResource PaginationInfoConverter}}"
-                           Foreground="#6C7086" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="0">
+                    <Run Text="共"/>
+                    <Run Text="{Binding TotalCount}"/>
+                    <Run Text="条记录，第"/>
+                    <Run Text="{Binding CurrentPage}"/>
+                    <Run Text="/"/>
+                    <Run Text="{Binding TotalPages}"/>
+                    <Run Text="页"/>
+                </TextBlock>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <Button Content="首页" Style="{StaticResource SecondaryButton}"
