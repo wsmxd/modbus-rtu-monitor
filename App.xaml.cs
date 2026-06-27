@@ -45,7 +45,13 @@ public partial class App : Application
         services.AddSingleton<IDataCollectionService, DataCollectionService>();
         services.AddSingleton<IAlarmService, AlarmService>();
         services.AddSingleton<IExportService, ExportService>();
-        services.AddSingleton<MainViewModel>();
+
+        services.AddTransient<MainViewModel>();
+        services.AddTransient<DeviceManagerViewModel>();
+        services.AddTransient<AlarmManagerViewModel>();
+        services.AddTransient<DataQueryViewModel>();
+        services.AddTransient<ReportViewModel>();
+        services.AddTransient<SettingsViewModel>();
 
         services.AddTransient<MainWindow>();
     }
