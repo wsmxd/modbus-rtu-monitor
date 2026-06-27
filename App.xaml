@@ -23,6 +23,7 @@
             <converters:FilterButtonTextConverter x:Key="FilterButtonTextConverter"/>
             <converters:PaginationInfoConverter x:Key="PaginationInfoConverter"/>
             <converters:ZeroCountToVisibilityConverter x:Key="ZeroCountToVisibilityConverter"/>
+            <converters:AlarmColorConverter x:Key="AlarmColorConverter"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

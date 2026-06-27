@@ -2,6 +2,7 @@ using System.Timers;
 using 温湿度检测系统.Helpers;
 using 温湿度检测系统.Models.DTOs;
 using 温湿度检测系统.Models.Entities;
+using 温湿度检测系统.Services.Alarm;
 using 温湿度检测系统.Services.Database;
 
 namespace 温湿度检测系统.Services.Communication;
@@ -10,6 +11,7 @@ public class DataCollectionService : IDataCollectionService
 {
     private readonly IModbusService _modbusService;
     private readonly IDatabaseService _databaseService;
+    private readonly IAlarmService _alarmService;
     private System.Timers.Timer? _pollingTimer;
     private List<Device>? _devices;
     private readonly Dictionary<int, DeviceStatusDto> _currentData = new();
@@ -22,10 +24,11 @@ public class DataCollectionService : IDataCollectionService
     public event EventHandler<string>? StatusChanged;
     public event EventHandler<bool>? ConnectionStateChanged;
 
-    public DataCollectionService(IModbusService modbusService, IDatabaseService databaseService)
+    public DataCollectionService(IModbusService modbusService, IDatabaseService databaseService, IAlarmService alarmService)
     {
         _modbusService = modbusService;
         _databaseService = databaseService;
+        _alarmService = alarmService;
     }
 
     public async Task StartAsync()
@@ -122,12 +125,14 @@ public class DataCollectionService : IDataCollectionService
                     if (value.HasValue)
                     {
                         var processedValue = value.Value * sensor.ScaleFactor + sensor.Offset;
+                        var isAlarm = await CheckAlarmAsync(sensor.Id, processedValue);
 
                         var dataRecord = new DataRecord
                         {
                             SensorId = sensor.Id,
                             Value = processedValue,
-                            Timestamp = DateTime.Now
+                            Timestamp = DateTime.Now,
+                            IsAlarm = isAlarm
                         };
 
                         await _databaseService.AddDataRecordAsync(dataRecord);
@@ -139,7 +144,8 @@ public class DataCollectionService : IDataCollectionService
                             SensorType = sensor.Type.ToString(),
                             CurrentValue = processedValue,
                             Unit = sensor.Unit,
-                            Timestamp = DateTime.Now
+                            Timestamp = DateTime.Now,
+                            IsAlarm = isAlarm
                         });
                     }
                 }
@@ -180,6 +186,34 @@ public class DataCollectionService : IDataCollectionService
     private void OnConnectionStateChanged(bool isConnected)
     {
         ConnectionStateChanged?.Invoke(this, isConnected);
+    }
+
+    private async Task<bool> CheckAlarmAsync(int sensorId, double value)
+    {
+        try
+        {
+            var config = await _databaseService.GetAlarmConfigAsync(sensorId);
+            if (config == null) return false;
+
+            if (config.EnableHighAlarm && config.HighLimit.HasValue && value > config.HighLimit.Value)
+            {
+                await _alarmService.CheckAlarmAsync(sensorId, value);
+                return true;
+            }
+
+            if (config.EnableLowAlarm && config.LowLimit.HasValue && value < config.LowLimit.Value)
+            {
+                await _alarmService.CheckAlarmAsync(sensorId, value);
+                return true;
+            }
+
+            return false;
+        }
+        catch (Exception ex)
+        {
+            LogHelper.Error($"检查报警失败: SensorId={sensorId}", ex);
+            return false;
+        }
     }
 
     public void Dispose()
