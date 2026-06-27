@@ -118,10 +118,9 @@ public class ModbusService : IModbusService
                     }
 
                     ushort rawValue = (ushort)((response[3] << 8) | response[4]);
-                    double value = rawValue / 10.0;
 
-                    OnDataReceived(slaveAddress, registerAddress, value);
-                    return (double?)value;
+                    OnDataReceived(slaveAddress, registerAddress, rawValue);
+                    return (double?)rawValue;
                 }
             }
             catch (Exception ex)
@@ -175,7 +174,7 @@ public class ModbusService : IModbusService
                     {
                         int offset = 3 + i * 2;
                         ushort rawValue = (ushort)((response[offset] << 8) | response[offset + 1]);
-                        values[i] = rawValue / 10.0;
+                        values[i] = rawValue;
                     }
 
                     return values;
