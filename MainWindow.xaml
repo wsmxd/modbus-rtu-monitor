@@ -3,10 +3,237 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:温湿度检测系统"
+        xmlns:hc="https://handyorg.github.io/handycontrol"
+        xmlns:converters="clr-namespace:温湿度检测系统.Converters"
+        xmlns:sys="clr-namespace:System;assembly=mscorlib"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="{Binding Title}" Height="768" Width="1024"
+        WindowStartupLocation="CenterScreen"
+        Background="#1E1E2E">
 
+    <Window.Resources>
+        <converters:BoolToStatusConverter x:Key="BoolToStatusConverter"/>
+        <converters:BoolToColorConverter x:Key="BoolToColorConverter"/>
+        <converters:AlarmTypeConverter x:Key="AlarmTypeConverter"/>
+
+        <Style x:Key="NavButtonStyle" TargetType="RadioButton">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#CDD6F4"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Padding" Value="20,12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#313244"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter Property="Background" Value="#45475A"/>
+                                <Setter Property="Foreground" Value="#89B4FA"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- 左侧导航栏 -->
+        <Border Grid.Column="0" Background="#181825" Padding="0,20,0,0">
+            <StackPanel>
+                <!-- Logo区域 -->
+                <StackPanel Margin="20,0,20,30" HorizontalAlignment="Center">
+                    <TextBlock Text="🌡️" FontSize="36" HorizontalAlignment="Center"/>
+                    <TextBlock Text="温湿度检测系统" Foreground="#CDD6F4" FontSize="16"
+                               FontWeight="Bold" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                </StackPanel>
+
+                <!-- 导航按钮 -->
+                <RadioButton Style="{StaticResource NavButtonStyle}" Content="📊  实时监控"
+                             IsChecked="True" Command="{Binding NavigateToCommand}"
+                             CommandParameter="Dashboard"/>
+                <RadioButton Style="{StaticResource NavButtonStyle}" Content="🔧  设备管理"
+                             Command="{Binding NavigateToCommand}"
+                             CommandParameter="DeviceManager"/>
+                <RadioButton Style="{StaticResource NavButtonStyle}"
+                             Command="{Binding NavigateToCommand}"
+                             CommandParameter="AlarmManager">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="⚠️  报警管理"/>
+                        <Border Background="#F38BA8" CornerRadius="8" MinWidth="20"
+                                Height="20" Margin="10,0,0,0"
+                                Visibility="{Binding AlarmCount, Converter={StaticResource AlarmCountVisibilityConverter}}">
+                            <TextBlock Text="{Binding AlarmCount}" Foreground="White"
+                                       FontSize="11" HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" Padding="4,2"/>
+                        </Border>
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton Style="{StaticResource NavButtonStyle}" Content="📈  数据查询"
+                             Command="{Binding NavigateToCommand}"
+                             CommandParameter="DataQuery"/>
+                <RadioButton Style="{StaticResource NavButtonStyle}" Content="📋  报表生成"
+                             Command="{Binding NavigateToCommand}"
+                             CommandParameter="Report"/>
+                <RadioButton Style="{StaticResource NavButtonStyle}" Content="⚙️  系统设置"
+                             Command="{Binding NavigateToCommand}"
+                             CommandParameter="Settings"/>
+
+                <!-- 底部状态 -->
+                <StackPanel Margin="20,60,20,0" VerticalAlignment="Bottom">
+                    <Border Background="#313244" CornerRadius="8" Padding="12">
+                        <StackPanel>
+                            <TextBlock Text="连接状态" Foreground="#6C7086" FontSize="11"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                <Ellipse Width="8" Height="8" Fill="{Binding IsConnected, Converter={StaticResource BoolToColorConverter}}"/>
+                                <TextBlock Text="{Binding IsConnected, Converter={StaticResource BoolToStatusConverter}}"
+                                           Foreground="#CDD6F4" FontSize="12" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- 右侧内容区 -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 顶部工具栏 -->
+            <Border Grid.Row="0" Background="#1E1E2E" Padding="20,12" BorderBrush="#313244" BorderThickness="0,0,0,1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Column="0" Text="实时监控" Foreground="#CDD6F4" FontSize="20" FontWeight="Bold"
+                               VerticalAlignment="Center"/>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button Content="开始采集" Style="{StaticResource PrimaryButton}"
+                                Command="{Binding StartCollectionCommand}"
+                                Visibility="{Binding IsCollecting, Converter={StaticResource InverseBoolConverter}}"
+                                Margin="0,0,10,0"/>
+                        <Button Content="停止采集" Style="{StaticResource DangerButton}"
+                                Command="{Binding StopCollectionCommand}"
+                                Visibility="{Binding IsCollecting, Converter={StaticResource BoolToVisibilityConverter}}"
+                                Margin="0,0,10,0"/>
+                        <Button Content="导出Excel" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding ExportDataCommand}"
+                                CommandParameter="Excel"
+                                Margin="0,0,10,0"/>
+                        <Button Content="导出CSV" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding ExportDataCommand}"
+                                CommandParameter="CSV"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 设备状态卡片区域 -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="20">
+                <ItemsControl ItemsSource="{Binding DeviceStatusList}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="#313244" CornerRadius="12" Padding="20" Margin="0,0,16,16"
+                                    Width="300" Cursor="Hand">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="10" Opacity="0.2" ShadowDepth="2"/>
+                                </Border.Effect>
+                                <StackPanel>
+                                    <!-- 设备头部 -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding DeviceName}"
+                                                   Foreground="#CDD6F4" FontSize="16" FontWeight="Bold"/>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                            <Ellipse Width="8" Height="8"
+                                                     Fill="{Binding IsOnline, Converter={StaticResource BoolToColorConverter}}"
+                                                     VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding IsOnline, Converter={StaticResource BoolToStatusConverter}}"
+                                                       Foreground="#A6ADC8" FontSize="11" Margin="6,0,0,0"
+                                                       VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <TextBlock Text="{Binding StringFormat='地址: {0}', Path=SlaveAddress}"
+                                               Foreground="#6C7086" FontSize="12" Margin="0,4,0,12"/>
+
+                                    <!-- 传感器数据 -->
+                                    <ItemsControl ItemsSource="{Binding Sensors}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="#45475A" CornerRadius="8" Padding="12" Margin="0,0,0,8">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0">
+                                                            <TextBlock Text="{Binding SensorName}" Foreground="#A6ADC8" FontSize="12"/>
+                                                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                                                <TextBlock Text="{Binding CurrentValue, StringFormat='{}{0:F1}'}"
+                                                                           Foreground="#F5E0DC" FontSize="24" FontWeight="Bold"/>
+                                                                <TextBlock Text="{Binding Unit}" Foreground="#6C7086"
+                                                                           FontSize="14" VerticalAlignment="Bottom" Margin="4,0,0,2"/>
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                        <Border Grid.Column="1" Background="{Binding IsAlarm, Converter={StaticResource AlarmBackgroundConverter}}"
+                                                                CornerRadius="4" Padding="6,2"
+                                                                Visibility="{Binding IsAlarm, Converter={StaticResource BoolToVisibilityConverter}}">
+                                                            <TextBlock Text="报警" Foreground="White" FontSize="11"/>
+                                                        </Border>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <TextBlock Text="{Binding LastCommunicationTime, StringFormat='最后更新: {0:HH:mm:ss}'}"
+                                               Foreground="#6C7086" FontSize="11" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- 底部状态栏 -->
+            <Border Grid.Row="2" Background="#181825" Padding="20,8">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="{Binding StatusMessage}" Foreground="#6C7086" FontSize="12"/>
+                    <TextBlock Grid.Column="1" Text="{Binding StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}', Source={x:Static sys:DateTime.Now}}"
+                               Foreground="#6C7086" FontSize="12"/>
+                </Grid>
+            </Border>
+        </Grid>
     </Grid>
 </Window>
