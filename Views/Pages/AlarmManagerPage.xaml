@@ -1,0 +1,118 @@
+<Page x:Class="温湿度检测系统.Views.Pages.AlarmManagerPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      mc:Ignorable="d"
+      Background="Transparent">
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 顶部工具栏 -->
+        <Border Grid.Row="0" Background="#313244" CornerRadius="12" Padding="16" Margin="0,0,0,16">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <Button Content="{Binding ShowActiveOnly, Converter={StaticResource FilterButtonTextConverter}}"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding ToggleFilterCommand}" Margin="0,0,12,0"/>
+
+                    <StackPanel Orientation="Horizontal"
+                                Visibility="{Binding ShowActiveOnly, Converter={StaticResource InverseBoolConverter}}">
+                        <TextBlock Text="从" Foreground="#A6ADC8" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <DatePicker SelectedDate="{Binding StartDate}" Width="140" Margin="0,0,8,0"/>
+                        <TextBlock Text="到" Foreground="#A6ADC8" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <DatePicker SelectedDate="{Binding EndDate}" Width="140" Margin="0,0,12,0"/>
+                        <Button Content="查询" Style="{StaticResource PrimaryButton}"
+                                Command="{Binding LoadAlarmsCommand}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="导出Excel" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding ExportAlarmsCommand}"
+                            CommandParameter="Excel" Margin="0,0,8,0"/>
+                    <Button Content="导出CSV" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding ExportAlarmsCommand}"
+                            CommandParameter="CSV"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 报警列表 -->
+        <DataGrid Grid.Row="1" ItemsSource="{Binding Alarms}"
+                  SelectedItem="{Binding SelectedAlarm}"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  Background="#313244" Foreground="#CDD6F4"
+                  BorderBrush="#45475A" BorderThickness="1"
+                  RowBackground="#313244" AlternatingRowBackground="#45475A"
+                  GridLinesVisibility="Horizontal"
+                  HorizontalGridLinesBrush="#45475A">
+            <DataGrid.ColumnHeaderStyle>
+                <Style TargetType="DataGridColumnHeader">
+                    <Setter Property="Background" Value="#181825"/>
+                    <Setter Property="Foreground" Value="#CDD6F4"/>
+                    <Setter Property="Padding" Value="12,8"/>
+                    <Setter Property="BorderBrush" Value="#45475A"/>
+                    <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                </Style>
+            </DataGrid.ColumnHeaderStyle>
+            <DataGrid.CellStyle>
+                <Style TargetType="DataGridCell">
+                    <Setter Property="Padding" Value="12,8"/>
+                    <Setter Property="BorderThickness" Value="0"/>
+                    <Setter Property="Foreground" Value="#CDD6F4"/>
+                    <Style.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Background" Value="#45475A"/>
+                            <Setter Property="Foreground" Value="#CDD6F4"/>
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </DataGrid.CellStyle>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="设备" Binding="{Binding DeviceName}" Width="120"/>
+                <DataGridTextColumn Header="传感器" Binding="{Binding SensorName}" Width="120"/>
+                <DataGridTextColumn Header="报警类型" Binding="{Binding AlarmType, Converter={StaticResource AlarmTypeConverter}}" Width="100"/>
+                <DataGridTextColumn Header="触发值" Binding="{Binding TriggerValue, StringFormat='{}{0:F1}'}" Width="80"/>
+                <DataGridTextColumn Header="阈值" Binding="{Binding ThresholdValue, StringFormat='{}{0:F1}'}" Width="80"/>
+                <DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="60"/>
+                <DataGridTextColumn Header="报警时间" Binding="{Binding AlarmTime, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}" Width="160"/>
+                <DataGridTemplateColumn Header="状态" Width="80">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Border Background="{Binding IsAcknowledged, Converter={StaticResource AlarmStatusBackgroundConverter}}"
+                                    CornerRadius="4" Padding="6,2" HorizontalAlignment="Center">
+                                <TextBlock Text="{Binding IsAcknowledged, Converter={StaticResource AlarmStatusConverter}}"
+                                           Foreground="White" FontSize="11" HorizontalAlignment="Center"/>
+                            </Border>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="确认人" Binding="{Binding AcknowledgedBy}" Width="80"/>
+                <DataGridTextColumn Header="确认时间" Binding="{Binding AcknowledgedTime, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}" Width="160"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- 底部操作栏 -->
+        <Border Grid.Row="2" Background="#313244" CornerRadius="12" Padding="16" Margin="0,16,0,0">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBlock Text="{Binding StringFormat='共 {0} 条报警记录', Path=Alarms.Count}"
+                           Foreground="#6C7086" VerticalAlignment="Center" Margin="0,0,20,0"/>
+                <Button Content="确认报警" Style="{StaticResource PrimaryButton}"
+                        Command="{Binding AcknowledgeAlarmCommand}"
+                        IsEnabled="{Binding SelectedAlarm.IsAcknowledged, Converter={StaticResource InverseBoolConverter}}"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Page>
