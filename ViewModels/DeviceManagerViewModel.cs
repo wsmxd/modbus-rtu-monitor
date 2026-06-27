@@ -171,6 +171,12 @@ public partial class DeviceManagerViewModel : ObservableObject
             Sensors = await _databaseService.GetSensorsAsync(SelectedDevice.Id);
             IsEditingSensor = false;
             SelectedSensor = null;
+            StartEdit();
+        }
+        else
+        {
+            IsEditing = false;
+            Sensors = new();
         }
     }
 
