@@ -104,27 +104,20 @@ public class DataCollectionService : IDataCollectionService
                 var sensors = device.Sensors.Where(s => s.IsEnabled).ToList();
                 if (sensors.Count == 0) continue;
 
-                var values = await _modbusService.ReadMultipleRegistersAsync(
-                    device.SlaveAddress,
-                    0,
-                    (ushort)sensors.Count);
-
-                device.LastCommunicationTime = DateTime.Now;
-                device.IsOnline = true;
-
                 var statusDto = new DeviceStatusDto
                 {
                     DeviceId = device.Id,
                     DeviceName = device.Name,
                     SlaveAddress = device.SlaveAddress,
                     IsOnline = true,
-                    LastCommunicationTime = device.LastCommunicationTime
+                    LastCommunicationTime = DateTime.Now
                 };
 
-                for (int i = 0; i < sensors.Count && i < values.Length; i++)
+                foreach (var sensor in sensors)
                 {
-                    var sensor = sensors[i];
-                    var value = values[i];
+                    var value = await _modbusService.ReadRegisterAsync(
+                        device.SlaveAddress,
+                        sensor.RegisterAddress);
 
                     if (value.HasValue)
                     {
@@ -150,6 +143,10 @@ public class DataCollectionService : IDataCollectionService
                         });
                     }
                 }
+
+                device.LastCommunicationTime = DateTime.Now;
+                device.IsOnline = true;
+                statusDto.LastCommunicationTime = device.LastCommunicationTime;
 
                 _currentData[device.Id] = statusDto;
                 DataUpdated?.Invoke(this, statusDto);
