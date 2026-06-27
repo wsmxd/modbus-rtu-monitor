@@ -176,6 +176,7 @@
 
                     <!-- 传感器编辑 -->
                     <Border Grid.Column="1" Background="#45475A" CornerRadius="8" Padding="16">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
                             <TextBlock Text="传感器配置" Foreground="#CDD6F4" FontSize="14"
                                        FontWeight="Bold" Margin="0,0,0,16"/>
@@ -278,6 +279,7 @@
                                        HorizontalAlignment="Center" VerticalAlignment="Center"
                                        Visibility="{Binding IsEditingSensor, Converter={StaticResource InverseBoolConverter}}"/>
                         </StackPanel>
+                        </ScrollViewer>
                     </Border>
                 </Grid>
             </Border>
