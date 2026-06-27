@@ -27,7 +27,7 @@
                         </Grid.ColumnDefinitions>
                         <ComboBox Grid.Column="0" ItemsSource="{Binding AvailablePorts}"
                                   SelectedItem="{Binding SerialPort}"
-                                  Style="{StaticResource InputStyle}"/>
+                                  Style="{StaticResource ComboBoxStyle}"/>
                         <Button Grid.Column="1" Content="刷新" Style="{StaticResource SecondaryButton}"
                                 Command="{Binding RefreshPortsCommand}" Margin="8,0,0,0"/>
                     </Grid>
@@ -35,22 +35,22 @@
                     <TextBlock Text="波特率" Foreground="#A6ADC8" FontSize="13" Margin="0,0,0,6"/>
                     <ComboBox ItemsSource="{Binding AvailableBaudRates}"
                               SelectedItem="{Binding BaudRate}"
-                              Style="{StaticResource InputStyle}" Margin="0,0,0,16"/>
+                              Style="{StaticResource ComboBoxStyle}" Margin="0,0,0,16"/>
 
                     <TextBlock Text="数据位" Foreground="#A6ADC8" FontSize="13" Margin="0,0,0,6"/>
                     <ComboBox ItemsSource="{Binding AvailableDataBits}"
                               SelectedItem="{Binding DataBits}"
-                              Style="{StaticResource InputStyle}" Margin="0,0,0,16"/>
+                              Style="{StaticResource ComboBoxStyle}" Margin="0,0,0,16"/>
 
                     <TextBlock Text="停止位" Foreground="#A6ADC8" FontSize="13" Margin="0,0,0,6"/>
                     <ComboBox ItemsSource="{Binding AvailableStopBits}"
                               SelectedItem="{Binding StopBits}"
-                              Style="{StaticResource InputStyle}" Margin="0,0,0,16"/>
+                              Style="{StaticResource ComboBoxStyle}" Margin="0,0,0,16"/>
 
                     <TextBlock Text="校验位" Foreground="#A6ADC8" FontSize="13" Margin="0,0,0,6"/>
                     <ComboBox ItemsSource="{Binding AvailableParity}"
                               SelectedItem="{Binding Parity}"
-                              Style="{StaticResource InputStyle}" Margin="0,0,0,16"/>
+                              Style="{StaticResource ComboBoxStyle}" Margin="0,0,0,16"/>
                 </StackPanel>
             </Border>
 
