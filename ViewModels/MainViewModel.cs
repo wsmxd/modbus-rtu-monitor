@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -35,13 +36,13 @@ public partial class MainViewModel : ObservableObject
     private PageIndex _currentPage = PageIndex.Dashboard;
 
     [ObservableProperty]
-    private List<DeviceStatusDto> _deviceStatusList = new();
+    private ObservableCollection<DeviceStatusDto> _deviceStatusList = new();
 
     [ObservableProperty]
     private DeviceStatusDto? _selectedDevice;
 
     [ObservableProperty]
-    private List<AlarmInfoDto> _activeAlarms = new();
+    private ObservableCollection<AlarmInfoDto> _activeAlarms = new();
 
     [ObservableProperty]
     private int _alarmCount;
@@ -165,12 +166,14 @@ public partial class MainViewModel : ObservableObject
 
     private async Task LoadDashboardAsync()
     {
-        DeviceStatusList = await _dataCollectionService.GetCurrentDataAsync();
+        var data = await _dataCollectionService.GetCurrentDataAsync();
+        DeviceStatusList = new ObservableCollection<DeviceStatusDto>(data);
     }
 
     private async Task LoadAlarmsAsync()
     {
-        ActiveAlarms = await _alarmService.GetActiveAlarmsAsync();
+        var alarms = await _alarmService.GetActiveAlarmsAsync();
+        ActiveAlarms = new ObservableCollection<AlarmInfoDto>(alarms);
         AlarmCount = ActiveAlarms.Count;
     }
 
@@ -188,8 +191,6 @@ public partial class MainViewModel : ObservableObject
             {
                 DeviceStatusList.Add(status);
             }
-
-            OnPropertyChanged(nameof(DeviceStatusList));
         });
     }
 
