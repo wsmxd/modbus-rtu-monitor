@@ -1,3 +1,4 @@
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using 温湿度检测系统.Common;
@@ -175,33 +176,45 @@ public partial class MainViewModel : ObservableObject
 
     private void OnDataUpdated(object? sender, DeviceStatusDto status)
     {
-        var existing = DeviceStatusList.FirstOrDefault(d => d.DeviceId == status.DeviceId);
-        if (existing != null)
+        Application.Current.Dispatcher.Invoke(() =>
         {
-            var index = DeviceStatusList.IndexOf(existing);
-            DeviceStatusList[index] = status;
-        }
-        else
-        {
-            DeviceStatusList.Add(status);
-        }
+            var existing = DeviceStatusList.FirstOrDefault(d => d.DeviceId == status.DeviceId);
+            if (existing != null)
+            {
+                var index = DeviceStatusList.IndexOf(existing);
+                DeviceStatusList[index] = status;
+            }
+            else
+            {
+                DeviceStatusList.Add(status);
+            }
 
-        OnPropertyChanged(nameof(DeviceStatusList));
+            OnPropertyChanged(nameof(DeviceStatusList));
+        });
     }
 
     private void OnStatusChanged(object? sender, string message)
     {
-        StatusMessage = message;
+        Application.Current.Dispatcher.Invoke(() =>
+        {
+            StatusMessage = message;
+        });
     }
 
     private void OnConnectionStateChanged(object? sender, bool isConnected)
     {
-        IsConnected = isConnected;
+        Application.Current.Dispatcher.Invoke(() =>
+        {
+            IsConnected = isConnected;
+        });
     }
 
     private void OnAlarmTriggered(object? sender, AlarmInfoDto alarm)
     {
-        ActiveAlarms.Insert(0, alarm);
-        AlarmCount = ActiveAlarms.Count;
+        Application.Current.Dispatcher.Invoke(() =>
+        {
+            ActiveAlarms.Insert(0, alarm);
+            AlarmCount = ActiveAlarms.Count;
+        });
     }
 }
