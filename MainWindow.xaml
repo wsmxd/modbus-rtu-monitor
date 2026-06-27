@@ -12,15 +12,6 @@
         Background="#1E1E2E">
 
     <Window.Resources>
-        <converters:BoolToStatusConverter x:Key="BoolToStatusConverter"/>
-        <converters:BoolToColorConverter x:Key="BoolToColorConverter"/>
-        <converters:AlarmTypeConverter x:Key="AlarmTypeConverter"/>
-        <converters:AlarmCountVisibilityConverter x:Key="AlarmCountVisibilityConverter"/>
-        <converters:InverseBoolConverter x:Key="InverseBoolConverter"/>
-        <converters:AlarmBackgroundConverter x:Key="AlarmBackgroundConverter"/>
-        <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
-        <converters:IsNotNullConverter x:Key="IsNotNullConverter"/>
-
         <Style x:Key="NavButtonStyle" TargetType="RadioButton">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="#CDD6F4"/>
