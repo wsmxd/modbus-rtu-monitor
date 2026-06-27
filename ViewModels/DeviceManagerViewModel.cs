@@ -64,6 +64,27 @@ public partial class DeviceManagerViewModel : ObservableObject
     [ObservableProperty]
     private List<SensorType> _sensorTypes = Enum.GetValues<SensorType>().ToList();
 
+    [ObservableProperty]
+    private AlarmConfig? _currentAlarmConfig;
+
+    [ObservableProperty]
+    private double? _editHighLimit;
+
+    [ObservableProperty]
+    private double? _editLowLimit;
+
+    [ObservableProperty]
+    private bool _editEnableHighAlarm = true;
+
+    [ObservableProperty]
+    private bool _editEnableLowAlarm = true;
+
+    [ObservableProperty]
+    private bool _editEnableSoundAlarm = true;
+
+    [ObservableProperty]
+    private bool _editEnablePopupAlarm = true;
+
     public DeviceManagerViewModel(IDatabaseService databaseService)
     {
         _databaseService = databaseService;
@@ -201,7 +222,7 @@ public partial class DeviceManagerViewModel : ObservableObject
             await _databaseService.AddSensorAsync(sensor);
             Sensors = await _databaseService.GetSensorsAsync(SelectedDevice.Id);
             SelectedSensor = sensor;
-            StartEditSensor();
+            await StartEditSensorAsync();
         }
         catch (Exception ex)
         {
@@ -210,7 +231,7 @@ public partial class DeviceManagerViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void StartEditSensor()
+    private async Task StartEditSensorAsync()
     {
         if (SelectedSensor == null) return;
 
@@ -221,6 +242,29 @@ public partial class DeviceManagerViewModel : ObservableObject
         EditOffset = SelectedSensor.Offset;
         EditUnit = SelectedSensor.Unit;
         EditSensorIsEnabled = SelectedSensor.IsEnabled;
+
+        // 加载报警配置
+        CurrentAlarmConfig = await _databaseService.GetAlarmConfigAsync(SelectedSensor.Id);
+        if (CurrentAlarmConfig != null)
+        {
+            EditHighLimit = CurrentAlarmConfig.HighLimit;
+            EditLowLimit = CurrentAlarmConfig.LowLimit;
+            EditEnableHighAlarm = CurrentAlarmConfig.EnableHighAlarm;
+            EditEnableLowAlarm = CurrentAlarmConfig.EnableLowAlarm;
+            EditEnableSoundAlarm = CurrentAlarmConfig.EnableSoundAlarm;
+            EditEnablePopupAlarm = CurrentAlarmConfig.EnablePopupAlarm;
+        }
+        else
+        {
+            // 默认值
+            EditHighLimit = null;
+            EditLowLimit = null;
+            EditEnableHighAlarm = true;
+            EditEnableLowAlarm = true;
+            EditEnableSoundAlarm = true;
+            EditEnablePopupAlarm = true;
+        }
+
         IsEditingSensor = true;
     }
 
@@ -240,6 +284,20 @@ public partial class DeviceManagerViewModel : ObservableObject
             SelectedSensor.IsEnabled = EditSensorIsEnabled;
 
             await _databaseService.UpdateSensorAsync(SelectedSensor);
+
+            // 保存报警配置
+            var alarmConfig = new AlarmConfig
+            {
+                SensorId = SelectedSensor.Id,
+                HighLimit = EditHighLimit,
+                LowLimit = EditLowLimit,
+                EnableHighAlarm = EditEnableHighAlarm,
+                EnableLowAlarm = EditEnableLowAlarm,
+                EnableSoundAlarm = EditEnableSoundAlarm,
+                EnablePopupAlarm = EditEnablePopupAlarm
+            };
+            await _databaseService.SaveAlarmConfigAsync(alarmConfig);
+
             if (SelectedDevice != null)
             {
                 Sensors = await _databaseService.GetSensorsAsync(SelectedDevice.Id);

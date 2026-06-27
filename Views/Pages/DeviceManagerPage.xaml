@@ -220,6 +220,52 @@
                                 <CheckBox Content="启用传感器" IsChecked="{Binding EditSensorIsEnabled}"
                                           Foreground="#CDD6F4" FontSize="13" Margin="0,0,0,16"/>
 
+                                <!-- 报警阈值配置 -->
+                                <Border Background="#313244" CornerRadius="8" Padding="12" Margin="0,0,0,16">
+                                    <StackPanel>
+                                        <TextBlock Text="报警阈值设置" Foreground="#89B4FA" FontSize="13"
+                                                   FontWeight="Bold" Margin="0,0,0,12"/>
+
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                                    <CheckBox IsChecked="{Binding EditEnableHighAlarm}"
+                                                              Foreground="#CDD6F4" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="上限报警" Foreground="#A6ADC8" FontSize="12"
+                                                               Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                                <TextBox Text="{Binding EditHighLimit, UpdateSourceTrigger=PropertyChanged}"
+                                                         Style="{StaticResource InputStyle}"
+                                                         Tag="输入上限值，如 30"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="1">
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                                    <CheckBox IsChecked="{Binding EditEnableLowAlarm}"
+                                                              Foreground="#CDD6F4" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="下限报警" Foreground="#A6ADC8" FontSize="12"
+                                                               Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                                <TextBox Text="{Binding EditLowLimit, UpdateSourceTrigger=PropertyChanged}"
+                                                         Style="{StaticResource InputStyle}"
+                                                         Tag="输入下限值，如 10"/>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                            <CheckBox Content="声音报警" IsChecked="{Binding EditEnableSoundAlarm}"
+                                                      Foreground="#CDD6F4" FontSize="12" Margin="0,0,16,0"/>
+                                            <CheckBox Content="弹窗报警" IsChecked="{Binding EditEnablePopupAlarm}"
+                                                      Foreground="#CDD6F4" FontSize="12"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                     <Button Content="保存" Style="{StaticResource PrimaryButton}"
                                             Command="{Binding SaveEditSensorCommand}" Margin="0,0,12,0"/>

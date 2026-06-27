@@ -18,11 +18,11 @@ public partial class DeviceManagerPage : Page
         }
     }
 
-    private void SensorListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void SensorListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (DataContext is DeviceManagerViewModel viewModel)
         {
-            viewModel.StartEditSensorCommand.Execute(null);
+            await viewModel.StartEditSensorCommand.ExecuteAsync(null);
         }
     }
 }
