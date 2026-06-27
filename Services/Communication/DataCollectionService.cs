@@ -16,9 +16,11 @@ public class DataCollectionService : IDataCollectionService
     private bool _disposed;
 
     public bool IsRunning => _pollingTimer?.Enabled ?? false;
+    public bool IsConnected => _modbusService.IsConnected;
 
     public event EventHandler<DeviceStatusDto>? DataUpdated;
     public event EventHandler<string>? StatusChanged;
+    public event EventHandler<bool>? ConnectionStateChanged;
 
     public DataCollectionService(IModbusService modbusService, IDatabaseService databaseService)
     {
@@ -48,9 +50,11 @@ public class DataCollectionService : IDataCollectionService
             if (!connected)
             {
                 OnStatusChanged("串口连接失败");
+                OnConnectionStateChanged(false);
                 return;
             }
 
+            OnConnectionStateChanged(true);
             var interval = int.Parse(await _databaseService.GetConfigValueAsync("PollingInterval") ?? "1000");
 
             _pollingTimer = new System.Timers.Timer(interval);
@@ -77,6 +81,7 @@ public class DataCollectionService : IDataCollectionService
             _pollingTimer = null;
 
             _modbusService.DisconnectAsync();
+            OnConnectionStateChanged(false);
 
             OnStatusChanged("数据采集已停止");
             LogHelper.Info("数据采集服务已停止");
@@ -173,6 +178,11 @@ public class DataCollectionService : IDataCollectionService
     private void OnStatusChanged(string message)
     {
         StatusChanged?.Invoke(this, message);
+    }
+
+    private void OnConnectionStateChanged(bool isConnected)
+    {
+        ConnectionStateChanged?.Invoke(this, isConnected);
     }
 
     public void Dispose()

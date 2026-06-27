@@ -60,6 +60,7 @@ public partial class MainViewModel : ObservableObject
 
         _dataCollectionService.DataUpdated += OnDataUpdated;
         _dataCollectionService.StatusChanged += OnStatusChanged;
+        _dataCollectionService.ConnectionStateChanged += OnConnectionStateChanged;
         _alarmService.AlarmTriggered += OnAlarmTriggered;
     }
 
@@ -191,6 +192,11 @@ public partial class MainViewModel : ObservableObject
     private void OnStatusChanged(object? sender, string message)
     {
         StatusMessage = message;
+    }
+
+    private void OnConnectionStateChanged(object? sender, bool isConnected)
+    {
+        IsConnected = isConnected;
     }
 
     private void OnAlarmTriggered(object? sender, AlarmInfoDto alarm)
