@@ -106,13 +106,24 @@
 
         <!-- 底部操作栏 -->
         <Border Grid.Row="2" Background="#313244" CornerRadius="12" Padding="16" Margin="0,16,0,0">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <TextBlock Text="{Binding StringFormat='共 {0} 条报警记录', Path=Alarms.Count}"
-                           Foreground="#6C7086" VerticalAlignment="Center" Margin="0,0,20,0"/>
-                <Button Content="确认报警" Style="{StaticResource PrimaryButton}"
-                        Command="{Binding AcknowledgeAlarmCommand}"
-                        IsEnabled="{Binding SelectedAlarm.IsAcknowledged, Converter={StaticResource InverseBoolConverter}}"/>
-            </StackPanel>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <TextBlock Text="{Binding StatusMessage}" Foreground="#A6E3A1" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <TextBlock Text="{Binding StringFormat='共 {0} 条报警记录', Path=Alarms.Count}"
+                               Foreground="#6C7086" VerticalAlignment="Center" Margin="0,0,20,0"/>
+                    <Button Content="确认报警" Style="{StaticResource PrimaryButton}"
+                            Command="{Binding AcknowledgeAlarmCommand}"
+                            IsEnabled="{Binding SelectedAlarm.IsAcknowledged, Converter={StaticResource InverseBoolConverter}}"/>
+                </StackPanel>
+            </Grid>
         </Border>
     </Grid>
 </Page>

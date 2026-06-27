@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using 温湿度检测系统.Common;
@@ -14,10 +15,7 @@ public partial class AlarmManagerViewModel : ObservableObject
     private readonly IExportService _exportService;
 
     [ObservableProperty]
-    private List<AlarmInfoDto> _alarms = new();
-
-    [ObservableProperty]
-    private List<AlarmInfoDto> _activeAlarms = new();
+    private ObservableCollection<AlarmInfoDto> _alarms = new();
 
     [ObservableProperty]
     private AlarmInfoDto? _selectedAlarm;
@@ -31,6 +29,9 @@ public partial class AlarmManagerViewModel : ObservableObject
     [ObservableProperty]
     private DateTime _endDate = DateTime.Now;
 
+    [ObservableProperty]
+    private string _statusMessage = string.Empty;
+
     public AlarmManagerViewModel(IAlarmService alarmService, IExportService exportService)
     {
         _alarmService = alarmService;
@@ -42,20 +43,25 @@ public partial class AlarmManagerViewModel : ObservableObject
     {
         try
         {
-            ActiveAlarms = await _alarmService.GetActiveAlarmsAsync();
+            List<AlarmInfoDto> alarmList;
 
             if (ShowActiveOnly)
             {
-                Alarms = ActiveAlarms;
+                alarmList = await _alarmService.GetActiveAlarmsAsync();
+                StatusMessage = $"显示未确认报警: {alarmList.Count} 条";
             }
             else
             {
-                Alarms = await _alarmService.GetAlarmHistoryAsync(StartDate, EndDate);
+                alarmList = await _alarmService.GetAlarmHistoryAsync(StartDate, EndDate);
+                StatusMessage = $"显示报警历史: {alarmList.Count} 条";
             }
+
+            Alarms = new ObservableCollection<AlarmInfoDto>(alarmList);
         }
         catch (Exception ex)
         {
             LogHelper.Error("加载报警记录失败", ex);
+            StatusMessage = $"加载失败: {ex.Message}";
         }
     }
 
@@ -67,11 +73,13 @@ public partial class AlarmManagerViewModel : ObservableObject
         try
         {
             await _alarmService.AcknowledgeAlarmAsync(SelectedAlarm.AlarmId, "操作员");
+            StatusMessage = $"已确认报警 ID: {SelectedAlarm.AlarmId}";
             await LoadAlarmsAsync();
         }
         catch (Exception ex)
         {
             LogHelper.Error("确认报警失败", ex);
+            StatusMessage = $"确认失败: {ex.Message}";
         }
     }
 
@@ -82,20 +90,21 @@ public partial class AlarmManagerViewModel : ObservableObject
         {
             if (Enum.TryParse<ExportFormat>(format, out var exportFormat))
             {
-                var filePath = await _exportService.ExportAlarmHistoryAsync(Alarms, exportFormat);
-                LogHelper.Info($"报警记录已导出: {filePath}");
+                var filePath = await _exportService.ExportAlarmHistoryAsync(Alarms.ToList(), exportFormat);
+                StatusMessage = $"已导出: {filePath}";
             }
         }
         catch (Exception ex)
         {
             LogHelper.Error("导出报警记录失败", ex);
+            StatusMessage = $"导出失败: {ex.Message}";
         }
     }
 
     [RelayCommand]
-    private void ToggleFilter()
+    private async Task ToggleFilterAsync()
     {
         ShowActiveOnly = !ShowActiveOnly;
-        LoadAlarmsCommand.Execute(null);
+        await LoadAlarmsAsync();
     }
 }
