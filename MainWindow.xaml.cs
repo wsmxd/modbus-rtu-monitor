@@ -8,6 +8,7 @@ namespace 温湿度检测系统;
 
 public partial class MainWindow : Window
 {
+    private readonly MainViewModel _mainViewModel;
     private readonly DashboardPage _dashboardPage;
     private readonly DeviceManagerPage _devicePage;
     private readonly AlarmManagerPage _alarmPage;
@@ -29,6 +30,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = viewModel;
+
+        _mainViewModel = viewModel;
 
         _deviceViewModel = deviceViewModel;
         _alarmViewModel = alarmViewModel;
@@ -56,12 +59,15 @@ public partial class MainWindow : Window
 
         Loaded += async (s, e) =>
         {
+            await _mainViewModel.InitializeAsync();
             await deviceViewModel.LoadDevicesCommand.ExecuteAsync(null);
             await alarmViewModel.LoadAlarmsCommand.ExecuteAsync(null);
             await dataViewModel.LoadDevicesCommand.ExecuteAsync(null);
             await reportViewModel.LoadDevicesCommand.ExecuteAsync(null);
             await settingsViewModel.LoadSettingsCommand.ExecuteAsync(null);
         };
+
+        Closed += (s, e) => _mainViewModel.Dispose();
     }
 
     private async void NavButton_Click(object sender, RoutedEventArgs e)

@@ -1,4 +1,6 @@
+using System.Threading;
 using System.Timers;
+using 温湿度检测系统.Common;
 using 温湿度检测系统.Helpers;
 using 温湿度检测系统.Models.DTOs;
 using 温湿度检测系统.Models.Entities;
@@ -15,6 +17,7 @@ public class DataCollectionService : IDataCollectionService
     private System.Timers.Timer? _pollingTimer;
     private List<Device>? _devices;
     private readonly Dictionary<int, DeviceStatusDto> _currentData = new();
+    private readonly SemaphoreSlim _pollingGate = new(1, 1);
     private bool _disposed;
 
     public bool IsRunning => _pollingTimer?.Enabled ?? false;
@@ -48,8 +51,11 @@ public class DataCollectionService : IDataCollectionService
             var dataBits = int.Parse(await _databaseService.GetConfigValueAsync("DataBits") ?? "8");
             var stopBits = int.Parse(await _databaseService.GetConfigValueAsync("StopBits") ?? "1");
             var parity = await _databaseService.GetConfigValueAsync("Parity") ?? "None";
+            var interval = int.Parse(await _databaseService.GetConfigValueAsync("PollingInterval") ?? "1000");
+            var timeout = int.Parse(await _databaseService.GetConfigValueAsync("Timeout") ?? AppConstants.Modbus.DefaultTimeout.ToString());
+            var maxRetryCount = int.Parse(await _databaseService.GetConfigValueAsync("MaxRetryCount") ?? AppConstants.Modbus.MaxRetryCount.ToString());
 
-            var connected = await _modbusService.ConnectAsync(portName, baudRate, dataBits, stopBits, parity);
+            var connected = await _modbusService.ConnectAsync(portName, baudRate, dataBits, stopBits, parity, timeout, maxRetryCount);
             if (!connected)
             {
                 OnStatusChanged("串口连接失败");
@@ -58,7 +64,6 @@ public class DataCollectionService : IDataCollectionService
             }
 
             OnConnectionStateChanged(true);
-            var interval = int.Parse(await _databaseService.GetConfigValueAsync("PollingInterval") ?? "1000");
 
             _pollingTimer = new System.Timers.Timer(interval);
             _pollingTimer.Elapsed += PollingTimer_Elapsed;
@@ -77,18 +82,20 @@ public class DataCollectionService : IDataCollectionService
 
     public Task StopAsync()
     {
-        return Task.Run(() =>
-        {
-            _pollingTimer?.Stop();
-            _pollingTimer?.Dispose();
-            _pollingTimer = null;
+        return StopInternalAsync();
+    }
 
-            _modbusService.DisconnectAsync();
-            OnConnectionStateChanged(false);
+    private async Task StopInternalAsync()
+    {
+        _pollingTimer?.Stop();
+        _pollingTimer?.Dispose();
+        _pollingTimer = null;
 
-            OnStatusChanged("数据采集已停止");
-            LogHelper.Info("数据采集服务已停止");
-        });
+        await _modbusService.DisconnectAsync();
+        OnConnectionStateChanged(false);
+
+        OnStatusChanged("数据采集已停止");
+        LogHelper.Info("数据采集服务已停止");
     }
 
     public Task<List<DeviceStatusDto>> GetCurrentDataAsync()
@@ -100,82 +107,132 @@ public class DataCollectionService : IDataCollectionService
     {
         if (_devices == null) return;
 
-        foreach (var device in _devices.Where(d => d.IsEnabled))
+        if (!await _pollingGate.WaitAsync(0))
         {
-            try
+            return;
+        }
+
+        try
+        {
+            foreach (var device in _devices.Where(d => d.IsEnabled))
             {
-                var sensors = device.Sensors.Where(s => s.IsEnabled).ToList();
-                if (sensors.Count == 0) continue;
-
-                var statusDto = new DeviceStatusDto
+                try
                 {
-                    DeviceId = device.Id,
-                    DeviceName = device.Name,
-                    SlaveAddress = device.SlaveAddress,
-                    IsOnline = true,
-                    LastCommunicationTime = DateTime.Now
-                };
+                    var sensors = device.Sensors
+                        .Where(s => s.IsEnabled)
+                        .OrderBy(s => s.RegisterAddress)
+                        .ToList();
+                    if (sensors.Count == 0) continue;
 
-                foreach (var sensor in sensors)
-                {
-                    var value = await _modbusService.ReadRegisterAsync(
-                        device.SlaveAddress,
-                        sensor.RegisterAddress);
-
-                    if (value.HasValue)
+                    var statusDto = new DeviceStatusDto
                     {
-                        var processedValue = value.Value * sensor.ScaleFactor + sensor.Offset;
-                        var isAlarm = await CheckAlarmAsync(sensor.Id, processedValue);
+                        DeviceId = device.Id,
+                        DeviceName = device.Name,
+                        SlaveAddress = device.SlaveAddress,
+                        IsOnline = true,
+                        LastCommunicationTime = DateTime.Now
+                    };
 
-                        var dataRecord = new DataRecord
+                    foreach (var sensorGroup in GroupContiguousSensors(sensors))
+                    {
+                        double?[] values = sensorGroup.Count == 1
+                            ? new[] { await _modbusService.ReadRegisterAsync(device.SlaveAddress, sensorGroup[0].RegisterAddress) }
+                            : await _modbusService.ReadMultipleRegistersAsync(device.SlaveAddress, sensorGroup[0].RegisterAddress, (ushort)sensorGroup.Count);
+
+                        for (int i = 0; i < sensorGroup.Count; i++)
                         {
-                            SensorId = sensor.Id,
-                            Value = processedValue,
-                            Timestamp = DateTime.Now,
-                            IsAlarm = isAlarm
-                        };
+                            var sensor = sensorGroup[i];
+                            var rawValue = values[i];
+                            if (!rawValue.HasValue)
+                            {
+                                continue;
+                            }
 
-                        await _databaseService.AddDataRecordAsync(dataRecord);
+                            var processedValue = rawValue.Value * sensor.ScaleFactor + sensor.Offset;
+                            var isAlarm = await CheckAlarmAsync(sensor.Id, processedValue);
 
-                        statusDto.Sensors.Add(new SensorDataDto
-                        {
-                            SensorId = sensor.Id,
-                            SensorName = sensor.Name,
-                            SensorType = sensor.Type.ToString(),
-                            CurrentValue = processedValue,
-                            Unit = sensor.Unit,
-                            Timestamp = DateTime.Now,
-                            IsAlarm = isAlarm
-                        });
+                            var dataRecord = new DataRecord
+                            {
+                                SensorId = sensor.Id,
+                                Value = processedValue,
+                                Timestamp = DateTime.Now,
+                                IsAlarm = isAlarm
+                            };
+
+                            await _databaseService.AddDataRecordAsync(dataRecord);
+
+                            statusDto.Sensors.Add(new SensorDataDto
+                            {
+                                SensorId = sensor.Id,
+                                SensorName = sensor.Name,
+                                SensorType = sensor.Type.ToString(),
+                                CurrentValue = processedValue,
+                                Unit = sensor.Unit,
+                                Timestamp = DateTime.Now,
+                                IsAlarm = isAlarm
+                            });
+                        }
                     }
+
+                    device.LastCommunicationTime = DateTime.Now;
+                    device.IsOnline = true;
+                    statusDto.LastCommunicationTime = device.LastCommunicationTime;
+
+                    _currentData[device.Id] = statusDto;
+                    DataUpdated?.Invoke(this, statusDto);
+
+                    await _databaseService.UpdateDeviceAsync(device);
                 }
-
-                device.LastCommunicationTime = DateTime.Now;
-                device.IsOnline = true;
-                statusDto.LastCommunicationTime = device.LastCommunicationTime;
-
-                _currentData[device.Id] = statusDto;
-                DataUpdated?.Invoke(this, statusDto);
-
-                await _databaseService.UpdateDeviceAsync(device);
-            }
-            catch (Exception ex)
-            {
-                device.IsOnline = false;
-                LogHelper.Error($"采集设备 {device.Name} 数据失败", ex);
-
-                var statusDto = new DeviceStatusDto
+                catch (Exception ex)
                 {
-                    DeviceId = device.Id,
-                    DeviceName = device.Name,
-                    SlaveAddress = device.SlaveAddress,
-                    IsOnline = false
-                };
+                    device.IsOnline = false;
+                    LogHelper.Error($"采集设备 {device.Name} 数据失败", ex);
 
-                _currentData[device.Id] = statusDto;
-                DataUpdated?.Invoke(this, statusDto);
+                    var statusDto = new DeviceStatusDto
+                    {
+                        DeviceId = device.Id,
+                        DeviceName = device.Name,
+                        SlaveAddress = device.SlaveAddress,
+                        IsOnline = false
+                    };
+
+                    _currentData[device.Id] = statusDto;
+                    DataUpdated?.Invoke(this, statusDto);
+                }
             }
         }
+        finally
+        {
+            _pollingGate.Release();
+        }
+    }
+
+    private static List<List<Sensor>> GroupContiguousSensors(IReadOnlyList<Sensor> sensors)
+    {
+        var groups = new List<List<Sensor>>();
+
+        foreach (var sensor in sensors)
+        {
+            if (groups.Count == 0)
+            {
+                groups.Add(new List<Sensor> { sensor });
+                continue;
+            }
+
+            var currentGroup = groups[^1];
+            var lastSensor = currentGroup[^1];
+
+            if (sensor.RegisterAddress == lastSensor.RegisterAddress + 1)
+            {
+                currentGroup.Add(sensor);
+            }
+            else
+            {
+                groups.Add(new List<Sensor> { sensor });
+            }
+        }
+
+        return groups;
     }
 
     private void OnStatusChanged(string message)
@@ -221,6 +278,7 @@ public class DataCollectionService : IDataCollectionService
         if (!_disposed)
         {
             _pollingTimer?.Dispose();
+            _pollingGate.Dispose();
             _modbusService?.Dispose();
             _disposed = true;
         }
