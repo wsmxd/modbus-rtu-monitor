@@ -9,6 +9,7 @@
         mc:Ignorable="d"
         Title="{Binding Title}" Height="768" Width="1024"
         WindowStartupLocation="CenterScreen"
+        FontFamily="Microsoft YaHei UI"
         Background="#1E1E2E">
 
     <Window.Resources>

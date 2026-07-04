@@ -6,6 +6,7 @@
     xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
       xmlns:converters="clr-namespace:温湿度检测系统.Converters"
       mc:Ignorable="d"
+    FontFamily="Microsoft YaHei UI"
       Background="Transparent">
 
     <Page.Resources>
@@ -42,7 +43,7 @@
                 </Grid>
             </Border>
 
-            <Border Background="#313244" CornerRadius="14" Padding="16" Margin="0,0,0,18">
+            <Border Background="#313244" CornerRadius="14" Padding="16" Margin="0,0,0,18" MinHeight="380">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -81,8 +82,15 @@
                                         Series="{Binding TrendSeries}"
                                         XAxes="{Binding TrendXAxes}"
                                         YAxes="{Binding TrendYAxes}"
+                                        TooltipTextPaint="{Binding TrendTooltipTextPaint}"
+                                        TooltipBackgroundPaint="{Binding TrendTooltipBackgroundPaint}"
+                                        LegendTextPaint="{Binding TrendLegendTextPaint}"
+                                        FontFamily="Microsoft YaHei UI"
                                         Background="Transparent"
-                                        ZoomMode="None"/>
+                                        ZoomMode="None"
+                                        Height="300"
+                                        MinHeight="300"
+                                        VerticalAlignment="Stretch"/>
                 </Grid>
             </Border>
 

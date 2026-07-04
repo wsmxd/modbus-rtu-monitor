@@ -64,6 +64,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public Axis[] TrendYAxes { get; }
 
+    public SolidColorPaint? TrendTooltipTextPaint { get; }
+
+    public SolidColorPaint? TrendTooltipBackgroundPaint { get; }
+
+    public SolidColorPaint? TrendLegendTextPaint { get; }
+
     public MainViewModel(
         IDatabaseService databaseService,
         IModbusService modbusService,
@@ -84,7 +90,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 Name = "温度",
                 Values = _temperatureTrendPoints,
                 GeometrySize = 8,
-                Stroke = new SolidColorPaint(SKColors.OrangeRed, 3),
+                Stroke = CreateTrendPaint(SKColors.OrangeRed, 3),
                 Fill = null,
                 LineSmoothness = 0.2
             },
@@ -93,7 +99,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 Name = "湿度",
                 Values = _humidityTrendPoints,
                 GeometrySize = 8,
-                Stroke = new SolidColorPaint(SKColors.DeepSkyBlue, 3),
+                Stroke = CreateTrendPaint(SKColors.DeepSkyBlue, 3),
                 Fill = null,
                 LineSmoothness = 0.2
             }
@@ -107,6 +113,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 Labeler = value => DateTimeOffset.FromUnixTimeSeconds((long)value).ToString("HH:mm:ss"),
                 LabelsRotation = 0,
                 TextSize = 12,
+                LabelsPaint = CreateLabelPaint(SKColors.LightGray),
+                NamePaint = CreateLabelPaint(SKColors.LightGray),
                 SeparatorsPaint = new SolidColorPaint(SKColors.Gray.WithAlpha(80), 1)
             }
         };
@@ -117,9 +125,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 Name = "数值",
                 TextSize = 12,
+                LabelsPaint = CreateLabelPaint(SKColors.LightGray),
+                NamePaint = CreateLabelPaint(SKColors.LightGray),
                 SeparatorsPaint = new SolidColorPaint(SKColors.Gray.WithAlpha(80), 1)
             }
         };
+
+        TrendTooltipTextPaint = CreateLabelPaint(SKColors.White);
+        TrendTooltipBackgroundPaint = new SolidColorPaint(new SKColor(35, 38, 52), 1);
+        TrendLegendTextPaint = CreateLabelPaint(SKColors.LightGray);
 
         _dataCollectionService.DataUpdated += OnDataUpdated;
         _dataCollectionService.StatusChanged += OnStatusChanged;
@@ -389,6 +403,24 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _temperatureTrendPoints.Clear();
         _humidityTrendPoints.Clear();
         OnPropertyChanged(nameof(TrendSeries));
+    }
+
+    private static SolidColorPaint CreateTrendPaint(SKColor color, float strokeThickness)
+    {
+        return new SolidColorPaint(color, strokeThickness)
+        {
+            FontFamily = "Microsoft YaHei UI",
+            SKTypeface = SKTypeface.FromFamilyName("Microsoft YaHei UI")
+        };
+    }
+
+    private static SolidColorPaint CreateLabelPaint(SKColor color)
+    {
+        return new SolidColorPaint(color, 1)
+        {
+            FontFamily = "Microsoft YaHei UI",
+            SKTypeface = SKTypeface.FromFamilyName("Microsoft YaHei UI")
+        };
     }
 
     private static void TrimHistory(ObservableCollection<ObservablePoint> points)
